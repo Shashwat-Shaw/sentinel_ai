@@ -10,7 +10,7 @@ Untested items stay "Not run". Last updated: 2026-12-03
 
 | ID | Question | Spec ref | Linked decision | Status |
 | --- | --- | --- | --- | --- |
-| EX-01 | YOLO26 pose weights load in the pinned Ultralytics version; knife class exists in the detection model's names | 2.2, 10.1 | OI-04 | Partly run (pose part done) |
+| EX-01 | YOLO26 pose weights load in the pinned Ultralytics version; knife class exists in the detection model's names | 2.2, 10.1 | OI-04 | Done |
 | EX-02 | track() with bytetrack.yaml and persist=True works frame by frame with the pose model | 2.2 | none | Not run |
 | EX-03 | CPU inference speed in Codespaces (model size, stride, resolution) | 2.3 | OI-07 | Not run |
 | EX-04 | Tracker ID behaviour at the chosen stride | 2.3 | none | Not run |
@@ -43,3 +43,11 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Observed result:** loaded; 4 persons; keypoints shape (4, 17, 3); 324.8 ms inference on the single first call (includes warm-up).
 - **Limitations of this test:** one image; not a speed benchmark; the detection model and knife class are not tested; tracking is not tested.
 - **Resulting decision:** none. Pose weights usable. The knife-class check (EX-01, second half) and EX-02 remain.
+
+### EX-01 (detection part): knife class in COCO detection model
+- **Date and environment:** 2026-12-03, Codespaces, CPU only
+- **Versions:** Python 3.14.2, ultralytics 8.4.226, model yolo26n.pt
+- **Acceptance criteria:** model loads; names list has 80 classes including person and knife.
+- **Observed result:** 80 classes; knife = 43; person = 0.
+- **Limitations of this test:** checks the class list only. Whether the detector finds a real knife in footage is not tested (EX-07, Gate G1).
+- **Resulting decision:** none. OI-04 stays as decided (knife only); the class exists.
