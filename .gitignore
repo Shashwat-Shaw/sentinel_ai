@@ -1,0 +1,11 @@
+# Runtime data and artifacts
+data/
+models/
+
+# Environments and secrets
+.venv/
+.env
+
+# Python and notebook caches
+__pycache__/
+.ipynb_checkpoints/

@@ -1,0 +1,37 @@
+# Sentinel AI: Experiment Log
+
+Measured results only. Architectural decisions go in decision_log.md.
+Every entry records: question, spec reference, environment (Codespaces or
+Colab, machine, runtime type), library and model versions, settings, clip
+and conditions, observed result, resulting decision, linked decision-log ID.
+Untested items stay "Not run". Last updated: 2026-12-01
+
+## Index
+
+| ID | Question | Spec ref | Linked decision | Status |
+| --- | --- | --- | --- | --- |
+| EX-01 | YOLO26 pose weights load in the pinned Ultralytics version; knife class exists in the detection model's names | 2.2, 10.1 | OI-04 | Not run |
+| EX-02 | track() with bytetrack.yaml and persist=True works frame by frame with the pose model | 2.2 | none | Not run |
+| EX-03 | CPU inference speed in Codespaces (model size, stride, resolution) | 2.3 | OI-07 | Not run |
+| EX-04 | Tracker ID behaviour at the chosen stride | 2.3 | none | Not run |
+| EX-05 | Browser playback of the H.264 annotated video; ffmpeg availability | 2.3 | none | Not run |
+| EX-06 | Fall window (1.5 s) vs posture stability (1.0 s) interaction | 2.3, 8 | OI-02 | Not run |
+| EX-07 | Gate G1 knife feasibility on own footage | 14.1 | OI-04 | Not run |
+| EX-08 | Gemini quota and data-use terms for my tier | 2.2 | none | Not run |
+| EX-09 | Rule-based posture accuracy per class, including sitting vs standing, per clip type | 8.1 | OI-08 | Not run |
+
+## Entry template
+
+- **ID / title:**
+- **Date and environment:** (Codespaces or Colab; machine, cores, RAM; runtime type)
+- **Versions:** Python, Ultralytics, model name and size, other libraries
+- **Settings:** stride, resolution, thresholds
+- **Clip and conditions:** filename, duration, camera angle, people count
+- **Acceptance criteria (written before running):**
+- **Observed result:**
+- **Limitations of this test:**
+- **Resulting decision:** (and the linked decision-log ID)
+
+## Entries
+
+(none yet)

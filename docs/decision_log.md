@@ -1,0 +1,157 @@
+# Sentinel AI: Decision Log
+
+Scope: architectural and scope questions only. Measured results go in
+docs/experiment_log.md. Decisions D1 to D20 are in Section 2.1 of the
+specification and are not repeated here. The amendments below are merged into
+Specification v1.1 (Section 2.4).
+
+Status values: Open / Decided / Experiment Required.
+Last updated: 2026-12-01
+
+## Index
+
+| ID | Short title | Status | Date resolved | Remaining work |
+| --- | --- | --- | --- | --- |
+| D5 | REPEATED_ZONE_VISIT stays in Core | Decided | 2026-11-21 | none |
+| OI-01 | S1 wording: incident group | Decided | 2026-12-01 | optional group count in Week 11 |
+| OI-02 | Person down: lying persistence rule | Decided | 2026-12-01 | verify on clips in Week 4; measure false reviews |
+| OI-03 | Version A alert definition | Decided | 2026-12-01 | write type-to-event mapping table before Week 10 |
+| OI-04 | Knife only for version 1 | Decided | 2026-12-01 | confirm knife class exists in model names (Week 1) |
+| OI-05 | Candidates with no track | Decided (direction) | 2026-12-01 | finalise prompt wording, Weeks 6 to 7 |
+| OI-06 | Catalogue gaps in 9.3 | Decided | 2026-12-01 | implement in rules.py before Week 5 |
+| OI-07 | Dev environment if Codespaces quota runs out | Decided (dormant) | 2026-12-01 | none unless quota runs out again |
+| OI-08 | Posture method: rules vs pretrained classifier | Experiment Required | n/a | Week 3 posture check (EX-09) |
+
+## Decisions
+
+### D5: REPEATED_ZONE_VISIT
+- **Status:** Decided. **Date resolved:** 2026-11-21.
+- **Decision:** Stays in Core as re-entry counting (initial K 3 within 60 s). BEIE
+  uses it as contextual evidence.
+
+### OI-01: S1 wording
+- **Question:** S1 said BEIE produces "one correlated event", but the catalogue
+  creates separate events joined by correlation_group_id.
+- **Status:** Decided.
+- **Options:** (a) one incident group containing several related events;
+  (b) a later event supersedes the open one; (c) keep the catalogue, reword S1 only.
+- **Final decision and rationale:** (a). S1 now reads "one correlated incident
+  group containing the related events". This matches how BEIE already works
+  (spec 9.2), so no engine change is needed. The alert unit for Versions B and C
+  is the event (spec 13.4); groups are shown in the dashboard only, with an
+  optional per-clip count of distinct correlation_group_id values.
+- **Developer preference recorded:** group wording (2026-12-01). Unit-of-count
+  choice delegated to "simplest to implement".
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** none
+
+### OI-02: Person down
+- **Question:** S3 depended on falling, which is Limited and may fail its Week 4
+  check. Under the old catalogue, LYING without a fall candidate only reached
+  MONITORING.
+- **Status:** Decided.
+- **Options:** (a) fall kept if it passes, otherwise lying only; (b) tune the fall
+  rule first; (c) drop S3 from the protected list.
+- **Final decision and rationale:** One unified rule. A stable LYING posture opens
+  PERSON_DOWN at MONITORING. If LYING persists for down_persist_s (initial 8 s) it
+  becomes REVIEW_RECOMMENDED, whether or not a fall was detected. A FALL_CANDIDATE
+  only adds an explanation line, and a fall candidate with no stable LYING after
+  it opens no event. "Fall detection" may be claimed only if the Week 4 fall check
+  passes; otherwise the system is described as detecting "a person lying still for
+  a long time". Chosen because it is one rule with no mode switch to test, and S3
+  keeps a basis even if falling fails.
+- **Known cost:** a person deliberately lying on a bench or grass will trigger a
+  review. The evaluation must report how often.
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** EX-06 (fall window vs posture stability)
+
+### OI-03: Version A definition
+- **Question:** "Every trigger observation is its own alert" did not say whether
+  corroborators count, nor how observation types map to reference event types.
+- **Status:** Decided.
+- **Options:** (a) trigger observations only; (b) all except POSTURE_CHANGE;
+  (c) all observation types.
+- **Final decision and rationale:** Version A counts every observation whose type is
+  on a fixed list: ZONE_ENTER (restricted zone), ZONE_DWELL, REPEATED_ZONE_VISIT,
+  FALL_CANDIDATE, COUNTER_FLOW, PACING, RUNNING, CANDIDATE_OBJECT, STATIONARY (only
+  when zone_id is a restricted zone), and POSTURE_CHANGE (only when the new posture
+  is LYING). ZONE_EXIT and all other POSTURE_CHANGE are not counted. The list is
+  frozen before tuning and never changed after seeing results. Chosen as the
+  simplest definition that is still a fair baseline: the LYING condition keeps the
+  OI-02 scenario from having no raw alert, and the restricted-zone condition on
+  STATIONARY stops Version A from flooding. A stricter "A" report was dropped to
+  save work.
+- **Remaining work:** write one small table mapping each observation type to a
+  reference-annotation event type, before Week 10.
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** none
+
+### OI-04: Target class
+- **Question:** The target class is configurable but the Gemini schema and verdict
+  rule are knife-specific.
+- **Status:** Decided.
+- **Options:** (a) knife only in v1; (b) generic schema; (c) per-class schema.
+- **Final decision and rationale:** (a). Other objects are not simple: the standard
+  COCO detector is believed to have no firearm class (to be confirmed in Week 1),
+  and other objects would need a new schema, verdict rule, clips and evaluation.
+  Other classes wait until after Gate G4, by discussion. The class name still lives
+  in settings. Developer wording: knife only if simple, other objects only if simple.
+  Other objects are not simple, so knife only.
+- **Remaining work:** confirm the knife class name in the model's class list
+  (Week 1). If Gate G1 fails, revisit this entry.
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** EX-01, EX-07
+
+### OI-05: Candidates with no track
+- **Question:** Evidence is a person-region crop, but an unassociated candidate has
+  no person; the 9.4 INCONCLUSIVE rule needs a zone check.
+- **Status:** Decided (direction).
+- **Options:** crop around object / skip verification / wider region; zone check in
+  BEIE / new CandidateObject field.
+- **Final decision and rationale:** Crop around the object box with a generous margin
+  and word the prompt "region" for such cases. The pipeline fills the existing
+  optional Observation.zone_id using spatial_zones when it creates the candidate
+  observation; BEIE only reads it. No data-contract change, and BEIE stays free of
+  geometry.
+- **Remaining work:** finalise prompt wording (Week 7); verify on staged clips
+  (Week 6).
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** Week 6 association check
+
+### OI-06: Catalogue gaps in Section 9.3
+- **Status:** Decided.
+- **Final decision and rationale:**
+  (a) Severity for COUNTER_FLOW and PACING: 1 at MONITORING, 2 at
+  REVIEW_RECOMMENDED. Used only for dashboard sorting.
+  (b) PERSON_DOWN trigger is "posture stable at LYING" (see OI-02).
+  (c) REPEATED_ZONE_APPROACH corroboration cell reads "none needed; the state
+  depends on the zone type" (restricted: REVIEW_RECOMMENDED, monitored: MONITORING).
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** none
+
+### OI-07: Development environment if the quota runs out
+- **Status:** Decided (dormant). The free Codespaces quota ran out once in
+  November 2026 and is available again. No action now.
+- **Options:** wait for reset / work locally / paid usage with a cap /
+  temporary vscode.dev and Colab.
+- **Final decision and rationale:** Codespaces remains primary. Revisit only if the
+  quota runs out again. Speed numbers measured on another machine must not be
+  compared with Codespaces numbers. Creating a second free GitHub account for extra
+  quota is not recommended (possible Terms of Service issue, unverified; risk to the
+  repository).
+- **Date resolved:** 2026-12-01
+- **Linked experiments:** EX-03
+
+### OI-08: Posture method
+- **Question:** Are the rule-based posture classes in spec 8.1 good enough,
+  especially sitting versus standing from a single 2D view?
+- **Status:** Experiment Required. **Deadline:** Week 3.
+- **Options:** (a) spec rules as written; (b) tuned rules; (c) a pretrained posture
+  classifier (needs a licence check and a logged spec change).
+- **Plan:** build (a); hand-label a sample of frames from every clip type; count
+  errors per posture; write the acceptance criteria before looking at results.
+  LYING is the posture S3 depends on and is expected to be the easiest. No model is
+  trained for posture; YOLO26-pose supplies keypoints and posture.py applies rules.
+- **Final decision and rationale:** None yet
+- **Date resolved:** n/a
+- **Linked experiments:** EX-09
