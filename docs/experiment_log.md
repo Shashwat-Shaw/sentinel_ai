@@ -4,7 +4,7 @@ Measured results only. Architectural decisions go in decision_log.md.
 Every entry records: question, spec reference, environment (Codespaces or
 Colab, machine, runtime type), library and model versions, settings, clip
 and conditions, observed result, resulting decision, linked decision-log ID.
-Untested items stay "Not run". Last updated: 2026-12-01
+Untested items stay "Not run". Last updated: 2026-12-03
 
 ## Index
 
@@ -17,7 +17,7 @@ Untested items stay "Not run". Last updated: 2026-12-01
 | EX-05 | Browser playback of the H.264 annotated video; ffmpeg availability | 2.3 | none | Not run |
 | EX-06 | Fall window (1.5 s) vs posture stability (1.0 s) interaction | 2.3, 8 | OI-02 | Not run |
 | EX-07 | Gate G1 knife feasibility on own footage | 14.1 | OI-04 | Not run |
-| EX-08 | Gemini quota and data-use terms for my tier | 2.2 | none | Not run |
+| EX-08 | Gemini quota and data-use terms for my tier | 2.2 | none | Partly run |
 | EX-09 | Rule-based posture accuracy per class, including sitting vs standing, per clip type | 8.1 | OI-08 | Not run |
 
 ## Entry template
