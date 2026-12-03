@@ -6,7 +6,7 @@ specification and are not repeated here. The amendments below are merged into
 Specification v1.1 (Section 2.4).
 
 Status values: Open / Decided / Experiment Required.
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
 ## Index
 
@@ -155,3 +155,19 @@ Last updated: 2026-12-01
 - **Final decision and rationale:** None yet
 - **Date resolved:** n/a
 - **Linked experiments:** EX-09
+### IM-01: schemas.py implementation choices
+- **Status:** Decided (implementation choices; no field removed or renamed).
+- **Date resolved:** 2026-12-03
+- **Choices:** Added enums for values the spec lists as fixed sets: ZoneType,
+  ObservationType, EventType, VerificationSource. Named the zone and
+  expected-direction parts of SceneConfig as Zone and ExpectedDirection, and
+  the keypoint as Keypoint. Split "VerificationRequest / Verification" into
+  two records. In every record, optional fields were moved to the end, because
+  dataclasses need defaults last. Timestamps (created_at, attempted_at) are
+  ISO 8601 text. rule_overrides is dict[str, float]. No id field on
+  Verification.
+- **Rationale:** typo safety, direct storage to SQLite and JSON, and readable
+  code. The union of fields still matches Section 7.
+- **Remaining work:** revisit id fields when writing storage.py (Week 1);
+  stricter type for parsed_assessment in Week 7; fix the heading_deg angle
+  convention when writing movement.py (Week 4).
