@@ -12,7 +12,7 @@ Untested items stay "Not run". Last updated: 2026-12-03
 | --- | --- | --- | --- | --- |
 | EX-01 | YOLO26 pose weights load in the pinned Ultralytics version; knife class exists in the detection model's names | 2.2, 10.1 | OI-04 | Done |
 | EX-02 | track() with bytetrack.yaml and persist=True works frame by frame with the pose model | 2.2 | none | Done |
-| EX-03 | CPU inference speed in Codespaces (model size, stride, resolution) | 2.3 | OI-07 | Not run |
+| EX-03 | CPU inference speed in Codespaces (model size, stride, resolution) | 2.3 | OI-07 | Done (rough) |
 | EX-04 | Tracker ID behaviour at the chosen stride | 2.3 | none | Not run |
 | EX-05 | Browser playback of the H.264 annotated video; ffmpeg availability | 2.3 | none | Not run |
 | EX-06 | Fall window (1.5 s) vs posture stability (1.0 s) interaction | 2.3, 8 | OI-02 | Not run |
@@ -62,3 +62,13 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Limitations of this test:** the ID count says nothing about tracking quality (EX-04). The time is not an EX-03 result. No stride and no ground truth. 60 frames is about 2 s of video.
 - **Resulting decision:** none. The tracking call pattern works with the pose model. Spec 2.2 claim confirmed for this clip and version.
 - **Visual check (2026-12-04):** frame 30 inspected by eye; all boxes and skeletons sat on real people. One frame only, so it says nothing about missed people elsewhere in the clip.
+
+### EX-03: rough CPU speed of track() (pose model, ByteTrack)
+- **Date and environment:** 2026-12-04, Codespaces, CPU only, 2 cores, 7.8 GiB RAM (5.9 GiB available), no swap. torch threads: 1.
+- **Versions:** Python 3.14.2, ultralytics 8.4.226, torch 2.15.0+cpu, model yolo26n-pose.pt, lap 0.5.14
+- **Settings:** tracker bytetrack.yaml, persist=True, one frame per call, no stride, imgsz 640 and 480, fresh model per run, 5 warm-up frames skipped, 60 frames timed
+- **Clip and conditions:** data/walk_01.mp4, 768x432, 30 fps, 11 to 14 people per frame (Getty preview, test-only)
+- **Acceptance criteria:** both sizes complete 60 timed frames with no error. (No speed target; this is a rough measurement.)
+- **Observed result:** imgsz 640: median 84 ms, mean 88 ms, p95 106 ms, max 145 ms, about 11.9 FPS. imgsz 480: median 54 ms, mean 57 ms, p95 72 ms, max 79 ms, about 18.4 FPS.
+- **Limitations of this test:** times the model and tracker call only (no decoding, analysers, SQLite or encoding). One clip, one model size (n), one machine. Detection quality at 480 not checked. Thread count not varied. Other tabs and processes were not controlled beyond a request to close them.
+- **Resulting decision:** none. Stride and imgsz stay open until the vertical slice measures the full pipeline and quality at the smaller size is checked (spec 18).
