@@ -11,7 +11,7 @@ Untested items stay "Not run". Last updated: 2026-12-03
 | ID | Question | Spec ref | Linked decision | Status |
 | --- | --- | --- | --- | --- |
 | EX-01 | YOLO26 pose weights load in the pinned Ultralytics version; knife class exists in the detection model's names | 2.2, 10.1 | OI-04 | Done |
-| EX-02 | track() with bytetrack.yaml and persist=True works frame by frame with the pose model | 2.2 | none | Not run |
+| EX-02 | track() with bytetrack.yaml and persist=True works frame by frame with the pose model | 2.2 | none | Done |
 | EX-03 | CPU inference speed in Codespaces (model size, stride, resolution) | 2.3 | OI-07 | Not run |
 | EX-04 | Tracker ID behaviour at the chosen stride | 2.3 | none | Not run |
 | EX-05 | Browser playback of the H.264 annotated video; ffmpeg availability | 2.3 | none | Not run |
@@ -61,3 +61,4 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Observed result:** frames 60; 19 distinct track IDs (1 to 12, 16, 18, 19, 24, 27, 28, 29); 11 to 14 people per frame; 18.1 s total including the lap install and model warm-up.
 - **Limitations of this test:** the ID count says nothing about tracking quality (EX-04). The time is not an EX-03 result. No stride and no ground truth. 60 frames is about 2 s of video.
 - **Resulting decision:** none. The tracking call pattern works with the pose model. Spec 2.2 claim confirmed for this clip and version.
+- **Visual check (2026-12-04):** frame 30 inspected by eye; all boxes and skeletons sat on real people. One frame only, so it says nothing about missed people elsewhere in the clip.
