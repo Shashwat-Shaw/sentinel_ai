@@ -190,3 +190,12 @@ Last updated: 2026-12-03
 - **Rationale:** one home for shared types; thresholds in settings (rule 6); timestamps follow spec 5.1.
 - **Remaining work:** processing_max_side and stride to be settled by the vertical slice and a pose-quality check at smaller sizes (EX-03, EX-04). POS_MSEC checked on one clip only.
 - **Linked experiments:** EX-03, EX-04
+
+### IM-04: human_detector implementation choices
+- **Status:** Decided (implementation choices; no spec field changed).
+- **Date resolved:** 2026-12-04
+- **Choices:** detection/human_detector.py calls model.track(frame.image, persist=True) once per processed frame (spec D10). results_to_detections() is a pure function that divides box and keypoint x and y by FrameContext.scale to return original-frame pixels; confidences are not scaled. track_id is None when the tracker gives no ID. Settings gained pose_model_path, pose_imgsz 640, pose_conf 0.25 and tracker bytetrack.yaml. All four are initial values, not decisions (spec 18). One HumanDetector instance per job, because tracker state persists inside the model.
+- **Rationale:** a pure conversion function lets the scaling be tested exactly without a model. Thresholds stay in settings (rule 10).
+- **Checks done:** unit tests pass (4 checks). On 8 processed frames of walk_01.mp4 at stride 3: 92 detections, all with a track id. Visual check on one processed frame (number 10), boxes and keypoints drawn on the original frame: developer reported all boxes tight on people.
+- **Remaining work:** the tracker buffer is the library default, not scaled to the stride (spec 5.1); settle in EX-04. Tracking quality at stride 3 is untested. One frame was checked by eye, so missed people elsewhere are unknown.
+- **Linked experiments:** EX-04
