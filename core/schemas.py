@@ -199,3 +199,14 @@ class Event:
     contributing_observation_ids: list[int] = field(default_factory=list)
     explanation: list[str] = field(default_factory=list)  # ordered reasons
     suppressed_count: int = 0
+
+import numpy as np  # needed for FrameContext (spec 5.1)
+
+
+@dataclass
+class FrameContext:
+    idx: int
+    t: float
+    image: np.ndarray      # processing image (possibly resized)
+    scale: float           # processing size / original size; original coord = processing coord / scale
+    original: np.ndarray   # original frame
