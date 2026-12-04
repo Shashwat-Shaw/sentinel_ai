@@ -171,3 +171,14 @@ Last updated: 2026-12-03
 - **Remaining work:** revisit id fields when writing storage.py (Week 1);
   stricter type for parsed_assessment in Week 7; fix the heading_deg angle
   convention when writing movement.py (Week 4).
+### IM-02: Footage from online sources, no protocol
+- **Status:** Decided (developer, 2026-12-03).
+- **Decision:** Footage comes from online sources, not own filming. No footage
+  protocol, no consent notes, no sources file. The developer states the
+  university allows this; the project is a classroom demo.
+- **Effect on the spec:** deviates from spec 13.2 (own footage, consenting
+  participants). The spec text is not amended.
+- **Remaining cost:** Gate G1 and Category C need knife and lookalike clips,
+  which may be hard to find online. Gemini free-tier terms still apply to any
+  crops sent to Gemini.
+- **Linked experiments:** EX-07
