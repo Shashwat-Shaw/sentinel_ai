@@ -13,3 +13,10 @@ class Settings:
     pose_imgsz: int = 640
     pose_conf: float = 0.25
     tracker: str = "bytetrack.yaml"
+    # TrackStore (all initial values).
+    # Weight of the newest sample in the exponential moving average, in (0, 1].
+    track_smooth_alpha: float = 0.5
+    # Window over which speed and heading are measured, in video seconds.
+    track_motion_window_s: float = 0.5
+    # Below this movement over the window (in body heights), heading keeps its old value.
+    heading_min_move_bh: float = 0.05
