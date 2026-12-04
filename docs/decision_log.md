@@ -199,3 +199,12 @@ Last updated: 2026-12-03
 - **Checks done:** unit tests pass (4 checks). On 8 processed frames of walk_01.mp4 at stride 3: 92 detections, all with a track id. Visual check on one processed frame (number 10), boxes and keypoints drawn on the original frame: developer reported all boxes tight on people.
 - **Remaining work:** the tracker buffer is the library default, not scaled to the stride (spec 5.1); settle in EX-04. Tracking quality at stride 3 is untested. One frame was checked by eye, so missed people elsewhere are unknown.
 - **Linked experiments:** EX-04
+
+### IM-05: TrackStore and heading convention
+- **Status:** Decided (implementation choices; no spec field changed).
+- **Date resolved:** 2026-12-04
+- **Choices:** heading_deg uses image coordinates in degrees from 0 up to (not including) 360: 0 = right, 90 = down, 180 = left, 270 = up (atan2 of dy and dx, y grows downward). This settles the heading_deg item left open in IM-01. Foot point is the bottom centre of the box. Positions and body height are smoothed with an exponential moving average. Speed (body heights per second) and heading are measured from the oldest to the newest smoothed position inside a short window. When movement over the window is below a small fraction of body height, heading keeps its previous value; a new track starts at heading 0.0, so heading is meaningful only when speed is clearly above zero. posture is UNKNOWN and in_zones is empty until the posture and zone modules exist. Detections with no track id, a non-finite or zero-height box, or a time not later than the track's last update are skipped. Settings gained track_smooth_alpha 0.5, track_motion_window_s 0.5 and heading_min_move_bh 0.05, all initial values, not decisions (spec 18). angle_diff_deg() added for the later counter-flow rule.
+- **Rationale:** image coordinates match the coordinates zones and the expected direction will use, and need no sign flip. Windowed measurement avoids jitter dominating frame-to-frame differences.
+- **Checks done:** 13 unit checks pass on synthetic trajectories. On 30 processed frames of walk_01.mp4: 353 track states, 23 track ids, values finite, headings in range.
+- **Remaining work:** speed thresholds and the window length are unvalidated; on this clip tracks seen for at least 1 s had a median speed of 0.20 body heights per second, below the 0.6 to 0.9 the spec expects for walking (cause unknown). Revisit with RUNNING in Week 4.
+- **Linked experiments:** EX-04
