@@ -14,7 +14,7 @@ Untested items stay "Not run". Last updated: 2026-12-03
 | EX-02 | track() with bytetrack.yaml and persist=True works frame by frame with the pose model | 2.2 | none | Done |
 | EX-03 | CPU inference speed in Codespaces (model size, stride, resolution) | 2.3 | OI-07 | Done (rough) |
 | EX-04 | Tracker ID behaviour at the chosen stride | 2.3 | none | Not run |
-| EX-05 | Browser playback of the H.264 annotated video; ffmpeg availability | 2.3 | none | Not run |
+| EX-05 | Browser playback of the H.264 annotated video; ffmpeg availability | 2.3 | none | Done (partial) |
 | EX-06 | Fall window (1.5 s) vs posture stability (1.0 s) interaction | 2.3, 8 | OI-02 | Not run |
 | EX-07 | Gate G1 knife feasibility on own footage | 14.1 | OI-04 | Not run |
 | EX-08 | Gemini quota and data-use terms for my tier | 2.2 | none | Partly run |
@@ -72,3 +72,13 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Observed result:** imgsz 640: median 84 ms, mean 88 ms, p95 106 ms, max 145 ms, about 11.9 FPS. imgsz 480: median 54 ms, mean 57 ms, p95 72 ms, max 79 ms, about 18.4 FPS.
 - **Limitations of this test:** times the model and tracker call only (no decoding, analysers, SQLite or encoding). One clip, one model size (n), one machine. Detection quality at 480 not checked. Thread count not varied. Other tabs and processes were not controlled beyond a request to close them.
 - **Resulting decision:** none. Stride and imgsz stay open until the vertical slice measures the full pipeline and quality at the smaller size is checked (spec 18).
+
+### EX-05: ffmpeg availability and browser playback of H.264 output
+- **Date and environment:** 2026-12-04, Codespaces, CPU only, 2 cores, 7.8 GiB RAM.
+- **Versions:** Python 3.14.2, imageio-ffmpeg 0.8.2 (bundled ffmpeg 9.0.2, encoder libx264), opencv-python-headless 5.1.0.95
+- **Settings:** libx264, pix_fmt yuv420p, movflags +faststart, first 5 s of the clip, no resize
+- **Clip and conditions:** data/walk_01.mp4 (768x432, 30 fps), output data/ex05_test.mp4 (Getty preview, test-only)
+- **Acceptance criteria:** an ffmpeg binary with an H.264 encoder is available; a re-encoded file opens in OpenCV as H.264; the file plays in a browser.
+- **Observed result:** system ffmpeg is not installed. The bundled binary from imageio-ffmpeg installs on Python 3.14 and lists libx264. Re-encode: 150 frames, 30 fps, 768x432, codec tag h264, 979,738 bytes. The developer reported that the file plays in the browser.
+- **Limitations of this test:** playback was checked by hand once, through the Codespaces file preview or a download (which one was not recorded). Streamlit st.video playback is untested until Week 9. One browser. The input was the original clip, not an OpenCV mp4v file, so the mp4v-to-H.264 step is untested. Encode time not measured.
+- **Resulting decision:** none. Bundled ffmpeg via imageio-ffmpeg is the working route for spec 12.4. System ffmpeg is not needed.
