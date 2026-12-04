@@ -5,6 +5,8 @@ Standard library only.
 """
 
 from dataclasses import dataclass, field
+
+import numpy as np
 from enum import Enum
 from typing import Any, Optional
 
@@ -200,7 +202,6 @@ class Event:
     explanation: list[str] = field(default_factory=list)  # ordered reasons
     suppressed_count: int = 0
 
-import numpy as np  # needed for FrameContext (spec 5.1)
 
 
 @dataclass

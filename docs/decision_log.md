@@ -182,3 +182,11 @@ Last updated: 2026-12-03
   which may be hard to find online. Gemini free-tier terms still apply to any
   crops sent to Gemini.
 - **Linked experiments:** EX-07
+
+### IM-03: FrameContext, Settings and frame_processor implementation choices
+- **Status:** Decided (implementation choices; no spec field changed).
+- **Date resolved:** 2026-12-04
+- **Choices:** FrameContext (spec 5.1) is defined in core/schemas.py, since spec 6.1 makes that the only place record types are defined. Fields: idx, t, image, scale, original. scale is processing size divided by original size, so an original-frame coordinate is the processing coordinate divided by scale. config/settings.py starts as a plain dataclass (pydantic is not installed) with target_fps 10.0 and processing_max_side 640; both are initial values, not decisions (spec 18). Stride is max(1, round(video_fps / target_fps)). Resize only shrinks and uses INTER_AREA. Timestamps use the decoder POS_MSEC when finite and strictly increasing, otherwise idx / fps.
+- **Rationale:** one home for shared types; thresholds in settings (rule 6); timestamps follow spec 5.1.
+- **Remaining work:** processing_max_side and stride to be settled by the vertical slice and a pose-quality check at smaller sizes (EX-03, EX-04). POS_MSEC checked on one clip only.
+- **Linked experiments:** EX-03, EX-04
