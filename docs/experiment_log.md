@@ -51,3 +51,13 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Observed result:** 80 classes; knife = 43; person = 0.
 - **Limitations of this test:** checks the class list only. Whether the detector finds a real knife in footage is not tested (EX-07, Gate G1).
 - **Resulting decision:** none. OI-04 stays as decided (knife only); the class exists.
+
+### EX-02: track() with ByteTrack and persist=True, frame by frame
+- **Date and environment:** 2026-12-04, Codespaces, CPU only (cores and RAM not recorded)
+- **Versions:** Python 3.14.2, ultralytics 8.4.226, model yolo26n-pose.pt, lap 0.5.14 (installed automatically by Ultralytics AutoUpdate on first use; now pinned in requirements.txt)
+- **Settings:** tracker bytetrack.yaml, persist=True, one frame per call, first 60 frames, no stride, no resize
+- **Clip and conditions:** data/walk_01.mp4, 768x432, 30 fps, 309 frames, H.264. Elevated view. Getty Images preview with a faint watermark; test-only, not for demo, evaluation or Gemini. Page title and ID not recorded.
+- **Acceptance criteria:** 60 frames processed with track IDs returned and no error.
+- **Observed result:** frames 60; 19 distinct track IDs (1 to 12, 16, 18, 19, 24, 27, 28, 29); 11 to 14 people per frame; 18.1 s total including the lap install and model warm-up.
+- **Limitations of this test:** the ID count says nothing about tracking quality (EX-04). The time is not an EX-03 result. No stride and no ground truth. 60 frames is about 2 s of video.
+- **Resulting decision:** none. The tracking call pattern works with the pose model. Spec 2.2 claim confirmed for this clip and version.
