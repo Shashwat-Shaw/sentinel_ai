@@ -82,4 +82,31 @@ with tempfile.TemporaryDirectory() as tmp:
         reader.close()
         check("second connection reads committed rows", n == 3)
 
+        # Cancel flag (Step 23): the dashboard sets it, the pipeline reads it.
+        check("new job is not cancel-requested",
+              st.get_job(jid)["cancel_requested"] == 0 and st.is_cancel_requested(jid) is False)
+        st.request_cancel(jid)
+        check("request_cancel sets the flag", st.is_cancel_requested(jid) is True)
+        check("other job unaffected by cancel", st.is_cancel_requested(other) is False)
+        check("unknown job is not cancel-requested", st.is_cancel_requested(999) is False)
+
+# Migration: a database made before Step 23 has no cancel_requested column.
+with tempfile.TemporaryDirectory() as tmp:
+    old_path = str(Path(tmp) / "old.sqlite")
+    old = sqlite3.connect(old_path)
+    old.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, video_name TEXT NOT NULL,"
+                " status TEXT NOT NULL, progress REAL NOT NULL DEFAULT 0.0, pid INTEGER,"
+                " created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, error TEXT,"
+                " settings_json TEXT, scene_config_path TEXT, stride INTEGER, processed_fps REAL)")
+    old.execute("INSERT INTO jobs (video_name, status, created_at) VALUES ('old.mp4', 'DONE', 'x')")
+    old.commit()
+    old.close()
+    with Storage(old_path) as st2:
+        check("migration adds the column, old job reads as not cancelled",
+              st2.get_job(1)["cancel_requested"] == 0 and st2.is_cancel_requested(1) is False)
+        st2.request_cancel(1)
+        check("migrated database accepts a cancel request", st2.is_cancel_requested(1) is True)
+    with Storage(old_path) as st3:
+        check("opening a migrated database again does not fail", st3.get_job(1) is not None)
+
 print(f"\nall {passed} checks passed")

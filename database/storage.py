@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     settings_json TEXT,
     scene_config_path TEXT,
     stride INTEGER,
-    processed_fps REAL
+    processed_fps REAL,
+    cancel_requested INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS track_points (
     job_id INTEGER NOT NULL,
@@ -57,6 +58,11 @@ class Storage:
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_ms)}")
         self._conn.executescript(_SCHEMA)
+        # A database made before Step 23 has no cancel_requested column.
+        cols = [r["name"] for r in self._conn.execute("PRAGMA table_info(jobs)")]
+        if "cancel_requested" not in cols:
+            self._conn.execute(
+                "ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0")
         self._conn.commit()
 
     def close(self) -> None:
@@ -139,3 +145,14 @@ class Storage:
                 "SELECT * FROM track_points WHERE job_id = ? AND track_id = ? ORDER BY t",
                 (job_id, track_id))
         return [dict(r) for r in cur.fetchall()]
+
+    def request_cancel(self, job_id: int) -> None:
+        """Dashboard side: ask a job to stop. The pipeline only reads the flag."""
+        self._conn.execute("UPDATE jobs SET cancel_requested = 1 WHERE id = ?", (job_id,))
+        self._conn.commit()
+
+    def is_cancel_requested(self, job_id: int) -> bool:
+        """Pipeline side: True if a cancel was requested. Unknown job gives False."""
+        row = self._conn.execute(
+            "SELECT cancel_requested FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        return bool(row["cancel_requested"]) if row else False

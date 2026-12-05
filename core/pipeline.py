@@ -2,7 +2,9 @@
 
 Scope: VideoLoader -> FrameProcessor -> HumanDetector -> TrackStore ->
 track_points in SQLite, job status and progress, annotated H.264 video.
-Not yet: analysers, BEIE, objects, cancel flag.
+Cancel: the flag in jobs.cancel_requested is read at each flush point; on cancel
+the run stops, the raw video is deleted and the status becomes CANCELLED.
+Not yet: analysers, BEIE, objects.
 
 Annotated video problems never fail the job: it ends DONE and a message starting
 with "WARNING:" is stored in jobs.error (decision of 5 December 2026).
@@ -53,6 +55,7 @@ class PipelineRunner:
             rows = []
             frames_done = 0
             points_written = 0
+            cancelled = False
             every = max(1, int(s.progress_every_n_frames))
 
             try:
@@ -78,9 +81,22 @@ class PipelineRunner:
                         rows = []
                         if meta.frame_count > 0:
                             st.update_progress(job_id, (frame.idx + 1) / meta.frame_count)
+                        if st.is_cancel_requested(job_id):
+                            cancelled = True
+                            break
             finally:
                 if writer is not None:
                     writer.close()
+
+            if cancelled:
+                # Rows were flushed just before the check. A half video is of no use.
+                if raw_path is not None and os.path.exists(raw_path):
+                    os.remove(raw_path)
+                st.set_status(job_id, "CANCELLED")
+                return {"frames": frames_done, "track_points": points_written,
+                        "stride": fp.stride, "output_fps": fp.output_fps,
+                        "annotated_path": None, "warning": None,
+                        "cancelled": True}
 
             points_written += st.add_track_points(job_id, rows)
             st.update_progress(job_id, 1.0)
@@ -97,7 +113,8 @@ class PipelineRunner:
             st.set_status(job_id, "DONE", error=warning)
             return {"frames": frames_done, "track_points": points_written,
                     "stride": fp.stride, "output_fps": fp.output_fps,
-                    "annotated_path": annotated_path, "warning": warning}
+                    "annotated_path": annotated_path, "warning": warning,
+                    "cancelled": False}
         except Exception as e:
             st.set_status(job_id, "FAILED", error=f"{type(e).__name__}: {e}")
             raise

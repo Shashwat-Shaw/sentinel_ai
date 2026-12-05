@@ -192,11 +192,45 @@ def test_reencode_failure_is_done_with_warning():
         storage.close()
 
 
+class CancellingDetector(FakeDetector):
+    """Requests a cancel from inside detect(), like the dashboard would from outside."""
+
+    def __init__(self, storage, job_id, cancel_at):
+        super().__init__()
+        self.storage, self.job_id, self.cancel_at = storage, job_id, cancel_at
+
+    def detect(self, frame):
+        if self.calls + 1 == self.cancel_at:
+            self.storage.request_cancel(self.job_id)
+        return super().detect(frame)
+
+
+def test_cancel_stops_job_and_cleans_up():
+    with tempfile.TemporaryDirectory() as tmp:
+        video, storage, job_id = _setup(tmp)
+        s = _settings(tmp, write_annotated_video=True, progress_every_n_frames=5)
+        det = CancellingDetector(storage, job_id, cancel_at=7)
+        res = PipelineRunner(storage, s, detector=det).run(job_id, video)
+        job = storage.get_job(job_id)
+        out_dir = os.path.join(tmp, "outputs", str(job_id))
+        assert res["cancelled"] is True, res
+        assert job["status"] == "CANCELLED", job
+        assert job["error"] is None, job
+        assert job["finished_at"], job
+        assert 0 < res["frames"] < 30 and res["frames"] % 5 == 0, res
+        assert res["annotated_path"] is None and res["warning"] is None, res
+        assert not os.path.exists(os.path.join(out_dir, "raw.mp4"))
+        assert not os.path.exists(os.path.join(out_dir, "annotated.mp4"))
+        assert len(storage.get_track_points(job_id)) == res["track_points"] > 0
+        storage.close()
+
+
 if __name__ == "__main__":
     tests = [test_happy_path, test_progress_flush_every_n,
              test_detector_failure_marks_failed, test_missing_video_marks_failed,
              test_annotator_roundtrip, test_reencode_bad_input_raises,
-             test_pipeline_writes_annotated_video, test_reencode_failure_is_done_with_warning]
+             test_pipeline_writes_annotated_video, test_reencode_failure_is_done_with_warning,
+             test_cancel_stops_job_and_cleans_up]
     for t in tests:
         t()
         print("ok:", t.__name__)
