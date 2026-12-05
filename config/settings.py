@@ -20,3 +20,6 @@ class Settings:
     track_motion_window_s: float = 0.5
     # Below this movement over the window (in body heights), heading keeps its old value.
     heading_min_move_bh: float = 0.05
+    # Storage (initial values). Paths are relative to the repository root.
+    data_dir: str = "data"
+    db_path: str = "data/db/sentinel.sqlite"
