@@ -1,14 +1,19 @@
-"""Tests for core/pipeline.py. Run: python -m tests.test_pipeline"""
+"""Tests for core/pipeline.py and video/annotator.py (the annotator is only used
+through the pipeline, so its checks live here). Run: python -m tests.test_pipeline"""
 import os
+import subprocess
 import tempfile
 
 import cv2
+import imageio_ffmpeg
 import numpy as np
 
+import core.pipeline as pipeline_mod
 from config.settings import Settings
 from core.pipeline import PipelineRunner
 from core.schemas import PersonDetection
 from database.storage import Storage
+from video.annotator import AnnotatedVideoWriter, AnnotatorError, reencode_h264
 
 
 def make_video(path, n=30, fps=10.0, size=(96, 64)):
@@ -34,6 +39,14 @@ class FakeDetector:
         ]
 
 
+def _settings(tmp=None, **kw):
+    """Annotated video is off unless a test asks for it, so old tests write no files."""
+    kw.setdefault("write_annotated_video", False)
+    if tmp is not None:
+        kw["data_dir"] = tmp
+    return Settings(**kw)
+
+
 def _setup(tmp):
     video = os.path.join(tmp, "v.mp4")
     make_video(video)
@@ -46,7 +59,7 @@ def test_happy_path():
     with tempfile.TemporaryDirectory() as tmp:
         video, storage, job_id = _setup(tmp)
         det = FakeDetector()
-        res = PipelineRunner(storage, Settings(), detector=det).run(job_id, video)
+        res = PipelineRunner(storage, _settings(), detector=det).run(job_id, video)
         job = storage.get_job(job_id)
         assert job["status"] == "DONE", job
         assert job["progress"] == 1.0
@@ -67,7 +80,7 @@ def test_happy_path():
 def test_progress_flush_every_n():
     with tempfile.TemporaryDirectory() as tmp:
         video, storage, job_id = _setup(tmp)
-        s = Settings(progress_every_n_frames=7)
+        s = _settings(progress_every_n_frames=7)
         res = PipelineRunner(storage, s, detector=FakeDetector()).run(job_id, video)
         assert len(storage.get_track_points(job_id)) == res["frames"]  # nothing lost between flushes
         storage.close()
@@ -77,7 +90,7 @@ def test_detector_failure_marks_failed():
     with tempfile.TemporaryDirectory() as tmp:
         video, storage, job_id = _setup(tmp)
         try:
-            PipelineRunner(storage, Settings(), detector=FakeDetector(fail_at=5)).run(job_id, video)
+            PipelineRunner(storage, _settings(), detector=FakeDetector(fail_at=5)).run(job_id, video)
             raise AssertionError("expected RuntimeError")
         except RuntimeError:
             pass
@@ -92,7 +105,7 @@ def test_missing_video_marks_failed():
         storage = Storage(os.path.join(tmp, "t.sqlite"))
         job_id = storage.create_job("nope.mp4")
         try:
-            PipelineRunner(storage, Settings(), detector=FakeDetector()).run(
+            PipelineRunner(storage, _settings(), detector=FakeDetector()).run(
                 job_id, os.path.join(tmp, "nope.mp4"))
             raise AssertionError("expected an error")
         except AssertionError:
@@ -104,9 +117,86 @@ def test_missing_video_marks_failed():
         storage.close()
 
 
+def test_annotator_roundtrip():
+    """Writer + re-encode: file exists, 20 frames, 10 FPS, H.264, input frame untouched."""
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = os.path.join(tmp, "raw.mp4")
+        out = os.path.join(tmp, "out.mp4")
+        w = AnnotatedVideoWriter(raw, 10.0)
+        try:
+            for i in range(20):
+                img = np.full((64, 96, 3), i * 10, dtype=np.uint8)
+                before = img.copy()
+                dets = [PersonDetection(i, i / 10, 3, (10, 10, 40, 60), 0.9, []),
+                        PersonDetection(i, i / 10, None, (50, 10, 70, 40), 0.5, [])]
+                w.write(img, dets)
+                assert np.array_equal(img, before), "write() must not modify the input frame"
+        finally:
+            w.close()
+        assert w.frames_written == 20
+        reencode_h264(raw, out, Settings())
+        assert os.path.getsize(out) > 0
+        cap = cv2.VideoCapture(out)
+        n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        cap.release()
+        assert n == 20, n
+        assert abs(fps - 10.0) < 0.01, fps
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+        info = subprocess.run([exe, "-i", out], capture_output=True, text=True).stderr
+        assert "Video: h264" in info, info
+
+
+def test_reencode_bad_input_raises():
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            reencode_h264(os.path.join(tmp, "missing.mp4"), os.path.join(tmp, "o.mp4"), Settings())
+            raise AssertionError("expected AnnotatorError")
+        except AnnotatorError:
+            pass
+
+
+def test_pipeline_writes_annotated_video():
+    with tempfile.TemporaryDirectory() as tmp:
+        video, storage, job_id = _setup(tmp)
+        s = _settings(tmp, write_annotated_video=True)
+        res = PipelineRunner(storage, s, detector=FakeDetector()).run(job_id, video)
+        job = storage.get_job(job_id)
+        assert job["status"] == "DONE" and not job["error"], job
+        assert res["warning"] is None
+        assert res["annotated_path"] and os.path.getsize(res["annotated_path"]) > 0
+        assert not os.path.exists(os.path.join(tmp, "outputs", str(job_id), "raw.mp4"))
+        storage.close()
+
+
+def test_reencode_failure_is_done_with_warning():
+    with tempfile.TemporaryDirectory() as tmp:
+        video, storage, job_id = _setup(tmp)
+        s = _settings(tmp, write_annotated_video=True)
+
+        def broken(raw, out, settings):
+            raise AnnotatorError("simulated failure")
+
+        original = pipeline_mod.reencode_h264
+        pipeline_mod.reencode_h264 = broken
+        try:
+            res = PipelineRunner(storage, s, detector=FakeDetector()).run(job_id, video)
+        finally:
+            pipeline_mod.reencode_h264 = original
+        job = storage.get_job(job_id)
+        assert job["status"] == "DONE", job
+        assert job["error"].startswith("WARNING:") and "simulated failure" in job["error"], job
+        assert res["annotated_path"] is None
+        assert os.path.exists(os.path.join(tmp, "outputs", str(job_id), "raw.mp4"))  # raw kept
+        assert len(storage.get_track_points(job_id)) == res["track_points"] > 0
+        storage.close()
+
+
 if __name__ == "__main__":
     tests = [test_happy_path, test_progress_flush_every_n,
-             test_detector_failure_marks_failed, test_missing_video_marks_failed]
+             test_detector_failure_marks_failed, test_missing_video_marks_failed,
+             test_annotator_roundtrip, test_reencode_bad_input_raises,
+             test_pipeline_writes_annotated_video, test_reencode_failure_is_done_with_warning]
     for t in tests:
         t()
         print("ok:", t.__name__)

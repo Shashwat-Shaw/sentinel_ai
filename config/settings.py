@@ -25,3 +25,8 @@ class Settings:
     db_path: str = "data/db/sentinel.sqlite"
     # Pipeline (initial value). Progress and track points are written every N processed frames.
     progress_every_n_frames: int = 10
+    # Annotated video (initial values, spec 5.1 Finalise, D15).
+    write_annotated_video: bool = True
+    h264_crf: int = 23          # lower = better quality, bigger file
+    h264_preset: str = "veryfast"
+    reencode_timeout_s: int = 300
