@@ -225,12 +225,28 @@ def test_cancel_stops_job_and_cleans_up():
         storage.close()
 
 
+def test_main_analyze_input_errors():
+    import main as main_mod
+    with tempfile.TemporaryDirectory() as tmp:
+        s = _settings(tmp, db_path=os.path.join(tmp, "m.sqlite"))
+        job = {"id": 3, "video_name": "a.mp4"}
+        expected = os.path.join(tmp, "videos", "3", "a.mp4")
+        assert main_mod.video_path_for(s, job) == expected
+        assert main_mod.analyze(999, s) == 2  # unknown job
+        with Storage(s.db_path) as st:
+            jid = st.create_job("missing.mp4")
+        assert main_mod.analyze(jid, s) == 2  # video file not found
+        with Storage(s.db_path) as st:
+            j = st.get_job(jid)
+        assert j["status"] == "FAILED" and "video file not found" in j["error"], j
+
+
 if __name__ == "__main__":
     tests = [test_happy_path, test_progress_flush_every_n,
              test_detector_failure_marks_failed, test_missing_video_marks_failed,
              test_annotator_roundtrip, test_reencode_bad_input_raises,
              test_pipeline_writes_annotated_video, test_reencode_failure_is_done_with_warning,
-             test_cancel_stops_job_and_cleans_up]
+             test_cancel_stops_job_and_cleans_up, test_main_analyze_input_errors]
     for t in tests:
         t()
         print("ok:", t.__name__)
