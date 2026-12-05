@@ -4,7 +4,7 @@ Measured results only. Architectural decisions go in decision_log.md.
 Every entry records: question, spec reference, environment (Codespaces or
 Colab, machine, runtime type), library and model versions, settings, clip
 and conditions, observed result, resulting decision, linked decision-log ID.
-Untested items stay "Not run". Last updated: 2026-12-03
+Untested items stay "Not run". Last updated: 2026-12-05
 
 ## Index
 
@@ -92,3 +92,20 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Observed result:** stage timings: detect median 87 ms (first call 1382 ms, warm-up), decode+resize 0.71 s total, TrackStore 0.008 s total. PipelineRunner.run() with a preloaded detector: 10.8 s for 103 frames (about 9.5 processed FPS), status DONE, 1392 track points. Import of HumanDetector 1.5 s. Box height at processing size: p5 82 px, p25 124 px, median 159 px, min 52 px. 42 distinct track IDs in about 10 s with 11 to 14 people in view (not analysed; see EX-04).
 - **Limitations of this test:** one clip, one run per measurement, 2 cores. An earlier run that included the lazy import took 36.8 s; about 24 s of that is unexplained (cold start suspected, not verified, not reproduced). Keypoint quality for the smaller people was not checked.
 - **Resulting decision:** none. Do not quote 2.8 FPS as a speed figure.
+
+### EX-05 follow-up: mp4v to H.264 annotated video in the pipeline
+- **Date and environment:** 2026-12-05, Codespaces, 2 cores, 7.8 GiB RAM, CPU only
+- **Versions:** Python 3.14.2, ultralytics 8.4.226, imageio-ffmpeg 0.8.2, opencv-python-headless 5.1.0.95, yolo26n-pose.pt
+- **Settings:** stride 3 (10 fps output), libx264, crf 23, preset veryfast, yuv420p, +faststart
+- **Clip and conditions:** data/walk_01.mp4 (768x432, 30 fps), real HumanDetector, temporary database (Getty preview, test-only)
+- **Acceptance criteria:** none written beforehand; descriptive check.
+- **Observed result:** status DONE, error None. annotated.mp4 768x432, 10 fps, 103 frames read back with OpenCV, H.264 High, yuv420p, 2101 KB. Raw file deleted after the re-encode. The developer checked by eye in the Codespaces file preview: boxes follow people and IDs are clearly visible. A second run through `main.py analyze --job 1` gave the same counts (103 frames, 1392 track points) and a 2,151,838-byte file.
+- **Limitations of this test:** one clip. Preview in Codespaces only; Streamlit st.video playback still untested (Week 9). Odd frame sizes (the even-size scale filter) untested.
+- **Resulting decision:** none. The mp4v-to-H.264 step works on this clip. Linked decision: IM-06.
+
+### EX-03 second follow-up: full run() time including video output
+- **Date and environment:** 2026-12-05, Codespaces, 2 cores, 7.8 GiB RAM, CPU only
+- **Clip and conditions:** same as the EX-05 follow-up above
+- **Observed result:** run() took 35.3 s in total, including the lazy HumanDetector import, model load, writing the annotated video and re-encoding it.
+- **Limitations of this test:** NOT a speed figure. This run is consistent with the earlier slow run (36.8 s) but does not explain it, and it also includes writing and re-encoding. The slowness is unexplained and not reproduced under controlled conditions. The `main.py` run on the same clip was not timed.
+- **Resulting decision:** none. Do not quote 35.3 s or 2.8 FPS.

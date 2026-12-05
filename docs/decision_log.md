@@ -6,7 +6,7 @@ specification and are not repeated here. The amendments below are merged into
 Specification v1.1 (Section 2.4).
 
 Status values: Open / Decided / Experiment Required.
-Last updated: 2026-12-03
+Last updated: 2026-12-05
 
 ## Index
 
@@ -21,6 +21,12 @@ Last updated: 2026-12-03
 | OI-06 | Catalogue gaps in 9.3 | Decided | 2026-12-01 | implement in rules.py before Week 5 |
 | OI-07 | Dev environment if Codespaces quota runs out | Decided (dormant) | 2026-12-01 | none unless quota runs out again |
 | OI-08 | Posture method: rules vs pretrained classifier | Experiment Required | n/a | Week 3 posture check (EX-09) |
+| IM-01 | schemas.py implementation choices | Decided | 2026-12-03 | see entry |
+| IM-02 | Footage from online sources, no protocol | Decided | 2026-12-03 | see entry |
+| IM-03 | FrameContext, Settings and frame_processor implementation... | Decided | 2026-12-04 | see entry |
+| IM-04 | human_detector implementation choices | Decided | 2026-12-04 | see entry |
+| IM-05 | TrackStore and heading convention | Decided | 2026-12-04 | see entry |
+| IM-06 | Storage, pipeline, annotator, cancel flag and main.py imp... | Decided | 2026-12-05 | see entry |
 
 ## Decisions
 
@@ -208,3 +214,17 @@ Last updated: 2026-12-03
 - **Checks done:** 13 unit checks pass on synthetic trajectories. On 30 processed frames of walk_01.mp4: 353 track states, 23 track ids, values finite, headings in range.
 - **Remaining work:** speed thresholds and the window length are unvalidated; on this clip tracks seen for at least 1 s had a median speed of 0.20 body heights per second, below the 0.6 to 0.9 the spec expects for walking (cause unknown). Revisit with RUNNING in Week 4.
 - **Linked experiments:** EX-04
+
+### IM-06: Storage, pipeline, annotator, cancel flag and main.py implementation choices
+- **Status:** Decided (implementation choices). One small addition to the spec Section 11 contract: the `cancel_requested` column on `jobs`.
+- **Date resolved:** 2026-12-05
+- **Choices:**
+  - Storage: `jobs` has the full spec column list. Progress is a fraction from 0.0 to 1.0. Job status is a plain string checked against `JOB_STATUSES` (no enum, so `schemas.py` is unchanged). Paths come from settings.
+  - Pipeline: a track point's x, y is the smoothed foot point; box width and height come from the raw detection box. Detections without a track ID are skipped. Progress is `(frame.idx + 1) / frame_count`, flushed with the track points every `progress_every_n_frames`. A loop failure sets FAILED and re-raises. The detector can be injected for tests.
+  - Annotator: `video/annotator.py` is outside the spec Section 6 structure. A failed annotated video never fails the job: it ends DONE with `jobs.error` starting `WARNING: annotated video failed:` (this stretches the meaning of `error`). The raw file is kept if the re-encode or the loop fails. Four settings added: `write_annotated_video`, `h264_crf`, `h264_preset`, `reencode_timeout_s`.
+  - Cancel flag (spec 12.3): new column `jobs.cancel_requested` (0 or 1), with an `ALTER TABLE` migration for databases made before Step 23. `Storage.request_cancel` is for the dashboard, `Storage.is_cancel_requested` for the pipeline. The pipeline reads the flag at each flush point, so a cancel takes effect within `progress_every_n_frames` processed frames. On cancel: flush track points, delete the raw video, set CANCELLED with no error, return normally with `cancelled` True. A cancel in the last frames after the final flush point ends DONE.
+  - `main.py analyze --job ID`: the video is at `data/videos/<job_id>/<video_name>` (spec Section 11 layout). Exit codes: 0 DONE or CANCELLED, 1 FAILED, 2 bad input. A missing video file sets the job FAILED. The `dashboard` command exits 2 with "not implemented yet".
+- **Rationale:** smallest change that keeps the dashboard free of analysis code (spec 12.3) and the pipeline free of UI code; the status column is not reused for cancelling because the pipeline would then have to avoid overwriting it.
+- **Checks done:** storage 28 checks, pipeline 10 checks (including cancel and `main.py` input errors), all on synthetic data. `main.py analyze --job 1` on walk_01.mp4 ended DONE with 103 frames and 1392 track points, the same as the direct runner.
+- **Remaining work:** cancel from a separate process is untested. The dashboard must copy uploads to the video path convention when it creates a job. IM-01 item still open: `id` fields of `Observation` and `Event` when their tables are written.
+- **Linked experiments:** EX-05, EX-03
