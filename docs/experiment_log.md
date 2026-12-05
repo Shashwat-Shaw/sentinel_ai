@@ -109,3 +109,10 @@ Untested items stay "Not run". Last updated: 2026-12-05
 - **Observed result:** run() took 35.3 s in total, including the lazy HumanDetector import, model load, writing the annotated video and re-encoding it.
 - **Limitations of this test:** NOT a speed figure. This run is consistent with the earlier slow run (36.8 s) but does not explain it, and it also includes writing and re-encoding. The slowness is unexplained and not reproduced under controlled conditions. The `main.py` run on the same clip was not timed.
 - **Resulting decision:** none. Do not quote 35.3 s or 2.8 FPS.
+
+### EX-04 preparation notes (2026-12-05, source reading only, NOT a result)
+- Status stays Not run. Nothing was measured.
+- bytetrack.yaml defaults (ultralytics 8.4.226): track_buffer 30, track_high_thresh 0.25, track_low_thresh 0.1, new_track_thresh 0.25, match_thresh 0.8.
+- byte_tracker.py line 270: max_frames_lost = args.track_buffer. No frame_rate match in track.py or byte_tracker.py. So the buffer appears to count processed frames, not video time: about 3 s at stride 3 on a 30 fps clip, about 1 s at stride 1. Inferred from grep only; usage of max_frames_lost not read.
+- Our pose_conf is 0.25 while track_low_thresh is 0.1. If the model drops detections below 0.25 before the tracker, ByteTrack's low-score second stage gets nothing to match. Untested inference.
+- Plan: stride 1 and 3 on walk_01.mp4, default buffer; optional third run with conf 0.1; manual ID-switch count on one 10 s segment with causes. Any buffer change would use a copied yaml in the repo and be logged as a decision.
