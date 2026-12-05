@@ -23,3 +23,5 @@ class Settings:
     # Storage (initial values). Paths are relative to the repository root.
     data_dir: str = "data"
     db_path: str = "data/db/sentinel.sqlite"
+    # Pipeline (initial value). Progress and track points are written every N processed frames.
+    progress_every_n_frames: int = 10

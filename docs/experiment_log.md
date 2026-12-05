@@ -82,3 +82,13 @@ Untested items stay "Not run". Last updated: 2026-12-03
 - **Observed result:** system ffmpeg is not installed. The bundled binary from imageio-ffmpeg installs on Python 3.14 and lists libx264. Re-encode: 150 frames, 30 fps, 768x432, codec tag h264, 979,738 bytes. The developer reported that the file plays in the browser.
 - **Limitations of this test:** playback was checked by hand once, through the Codespaces file preview only, not downloaded to a local machine. Streamlit st.video playback is untested until Week 9. One browser. The input was the original clip, not an OpenCV mp4v file, so the mp4v-to-H.264 step is untested. Encode time not measured.
 - **Resulting decision:** none. Bundled ffmpeg via imageio-ffmpeg is the working route for spec 12.4. System ffmpeg is not needed.
+
+### EX-03 follow-up: pipeline loop timing on walk_01.mp4
+- **Date and environment:** 2026-12-05, Codespaces, 2 cores, 7.8 GiB RAM, torch threads 1, CPU only
+- **Versions:** Python 3.14.2, ultralytics 8.4.226, torch 2.15.0+cpu, yolo26n-pose.pt
+- **Settings:** target_fps 10 (stride 3), processing_max_side 640, pose_imgsz 640, pose_conf 0.25, bytetrack.yaml
+- **Clip and conditions:** data/walk_01.mp4 (768x432, 30 fps), 103 processed frames, about 13.5 tracked people per frame
+- **Acceptance criteria:** none written; descriptive timing, not a pass/fail test.
+- **Observed result:** stage timings: detect median 87 ms (first call 1382 ms, warm-up), decode+resize 0.71 s total, TrackStore 0.008 s total. PipelineRunner.run() with a preloaded detector: 10.8 s for 103 frames (about 9.5 processed FPS), status DONE, 1392 track points. Import of HumanDetector 1.5 s. Box height at processing size: p5 82 px, p25 124 px, median 159 px, min 52 px. 42 distinct track IDs in about 10 s with 11 to 14 people in view (not analysed; see EX-04).
+- **Limitations of this test:** one clip, one run per measurement, 2 cores. An earlier run that included the lazy import took 36.8 s; about 24 s of that is unexplained (cold start suspected, not verified, not reproduced). Keypoint quality for the smaller people was not checked.
+- **Resulting decision:** none. Do not quote 2.8 FPS as a speed figure.
